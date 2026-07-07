@@ -1,0 +1,6 @@
+opencv-python
+mediapipe
+flask
+flask-socketio
+simple-websocket
+numpy

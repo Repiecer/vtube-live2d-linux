@@ -1,0 +1,189 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #1a1a2e;
+    overflow: hidden;
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+#canvas-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+}
+
+#live2d-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+#debug-info {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    color: #0f0;
+    font-size: 12px;
+    font-family: monospace;
+    background: rgba(0,0,0,0.7);
+    padding: 10px;
+    border-radius: 8px;
+    line-height: 1.6;
+    min-width: 200px;
+    z-index: 50;
+    transition: opacity 0.3s;
+}
+#debug-info.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#camera-preview {
+    position: fixed;
+    bottom: 80px;
+    right: 16px;
+    width: 240px;
+    height: 180px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.15);
+    z-index: 50;
+    transition: opacity 0.3s;
+}
+#camera-preview.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+#camera-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Console */
+#console {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    z-index: 200;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: opacity 0.4s, transform 0.4s;
+}
+#console.hidden {
+    opacity: 0;
+    transform: translateY(-12px);
+    pointer-events: none;
+}
+#console-title {
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #ddd;
+    background: rgba(255,255,255,0.06);
+    cursor: default;
+}
+#console-body {
+    padding: 10px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+#console-status {
+    padding: 6px 14px 10px;
+    font-size: 11px;
+    color: #777;
+    border-top: 1px solid rgba(255,255,255,0.06);
+}
+#console-body button {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #ccc;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s;
+}
+#console-body button:hover {
+    background: rgba(255,255,255,0.16);
+}
+#model-row {
+    display: flex;
+    gap: 6px;
+}
+#model-select {
+    flex: 1;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #ccc;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    outline: none;
+    cursor: pointer;
+}
+#model-select option {
+    background: #222;
+    color: #ccc;
+}
+#import-model {
+    flex-shrink: 0;
+}
+#scale-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+#scale-row label {
+    color: #aaa;
+    font-size: 12px;
+    min-width: 36px;
+}
+#scale-slider {
+    flex: 1;
+    accent-color: #6cf;
+}
+#scale-label {
+    color: #ccc;
+    font-size: 12px;
+    min-width: 40px;
+    text-align: right;
+}
+#bg-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#bg-row label {
+    color: #aaa;
+    font-size: 12px;
+    min-width: 36px;
+}
+#bg-color {
+    width: 28px;
+    height: 24px;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+}
+#bg-hex {
+    color: #ccc;
+    font-size: 12px;
+    min-width: 54px;
+}

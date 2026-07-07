@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live2D VTuber</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="canvas-container">
+        <canvas id="live2d-canvas"></canvas>
+    </div>
+
+    <div id="debug-info">
+        <div>AngleX: <span id="d-angleX">0.0</span></div>
+        <div>AngleY: <span id="d-angleY">0.0</span></div>
+        <div>AngleZ: <span id="d-angleZ">0.0</span></div>
+        <div>EyeL: <span id="d-eyeL">1.0</span></div>
+        <div>EyeR: <span id="d-eyeR">1.0</span></div>
+        <div>Mouth: <span id="d-mouth">0.0</span></div>
+        <div>BrowL: <span id="d-browL">0.0</span></div>
+        <div>BrowR: <span id="d-browR">0.0</span></div>
+    </div>
+
+    <div id="camera-preview">
+        <img id="cam-feed" src="/video_feed" alt="Face tracking feed">
+    </div>
+
+    <div id="console">
+        <div id="console-title">Console</div>
+        <div id="console-body">
+            <div id="model-row">
+                <select id="model-select"></select>
+                <button id="import-model">Import</button>
+                <input type="file" id="import-file" accept=".zip" hidden>
+            </div>
+            <button id="toggle-debug">Toggle Params</button>
+            <button id="toggle-camera">Toggle Camera</button>
+            <div id="scale-row">
+                <label>Scale</label>
+                <input type="range" id="scale-slider" min="0.02" max="0.5" step="0.005" value="0.10">
+                <span id="scale-label">x0.10</span>
+            </div>
+            <div id="bg-row">
+                <label>BG</label>
+                <input type="color" id="bg-color" value="#1a1a2e">
+                <span id="bg-hex">#1a1a2e</span>
+            </div>
+        </div>
+        <div id="console-status">Connecting...</div>
+    </div>
+
+    <script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js"></script>
+    <script src="bundle.js"></script>
+</body>
+</html>
