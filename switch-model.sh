@@ -5,12 +5,11 @@ CONFIG="config.json"
 
 # Scan available models
 declare -a MODEL_NAMES
-declare -a MODEL_PATHS
 echo "Available models:"
 i=0
 while IFS= read -r line; do
-    name=$(dirname "$line")
-    name="${name#models/}"
+    name="${line#models/}"
+    name="${name%/*}"
     MODEL_NAMES[$i]="$name"
     echo "  $((i+1)). $name"
     i=$((i+1))
@@ -28,19 +27,12 @@ if [ $# -eq 0 ]; then
         echo "Invalid selection"
         exit 1
     fi
-    idx=$((selection-1))
-    MODEL="${MODEL_NAMES[$idx]}"
-elif [ "$1" = "list" ]; then
-    exit 0
+    MODEL="${MODEL_NAMES[$((selection-1))]}"
 else
     MODEL="$1"
-    # Verify model exists
     found=0
     for m in "${MODEL_NAMES[@]}"; do
-        if [ "$m" = "$MODEL" ]; then
-            found=1
-            break
-        fi
+        [ "$m" = "$MODEL" ] && { found=1; break; }
     done
     if [ $found -eq 0 ]; then
         echo "Model '$MODEL' not found. Available: ${MODEL_NAMES[*]}"
@@ -48,35 +40,32 @@ else
     fi
 fi
 
-# Find the model3.json path for this model
+# Find the model3.json path
 MODEL_FILE=$(find "models/$MODEL" -name "*.model3.json" | head -1)
 if [ -z "$MODEL_FILE" ]; then
     echo "No .model3.json found for '$MODEL'"
     exit 1
 fi
 
-# Extract relative path from models/
 REL_PATH="${MODEL_FILE#models/}"
-
-# Write config
 echo "{\"model\": \"$REL_PATH\"}" > "$CONFIG"
 echo "Switched to model: $MODEL ($REL_PATH)"
-echo ""
 
 RUNNING=$(lsof -ti:5000 2>/dev/null)
-if [ -n "$RUNNING" ]; then
-    echo "Server is running on port 5000."
-    read -p "Restart server? (y/n): " restart
-    if [ "$restart" = "y" ] || [ "$restart" = "Y" ]; then
-        kill "$RUNNING" 2>/dev/null
-        sleep 1
-        source venv/bin/activate
-        python3 backend/app.py &
-        sleep 2
-        echo "Server restarted at http://localhost:5000"
-    else
-        echo "Refresh the browser to load the new model"
-    fi
-else
+if [ -z "$RUNNING" ]; then
     echo "Server not running. Start with: ./run.sh"
+    exit 0
+fi
+
+echo "Server is running."
+read -p "Restart server? (y/n): " restart
+if [ "$restart" = "y" ] || [ "$restart" = "Y" ]; then
+    kill "$RUNNING" 2>/dev/null
+    sleep 1
+    source venv/bin/activate
+    python3 backend/app.py &
+    sleep 2
+    echo "Server restarted at http://localhost:5000"
+else
+    echo "Refresh the browser to load the new model"
 fi

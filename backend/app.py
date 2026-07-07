@@ -17,6 +17,7 @@ socketio = SocketIO(app, cors_allowed_origins="*")
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIR = os.path.join(BASE_DIR, 'frontend')
 MODELS_DIR = os.path.join(BASE_DIR, 'models')
+CONFIG_PATH = os.path.join(BASE_DIR, 'config.json')
 
 tracker = FaceTracker()
 tracking_active = True
@@ -53,8 +54,8 @@ def capture_loop():
     cap.release()
     tracker.release()
 
+
 def generate_frames():
-    global current_frame
     while tracking_active:
         with frame_lock:
             if current_frame is None:
@@ -64,6 +65,9 @@ def generate_frames():
         yield (b'--frame\r\n'
                b'Content-Type: image/jpeg\r\n\r\n' + frame_data + b'\r\n')
         time.sleep(0.033)
+
+
+# ---- static routes ----
 
 @app.route('/')
 def index():
@@ -81,34 +85,40 @@ def model_files(path):
 def video_feed():
     return Response(generate_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
-def get_config():
-    config_path = os.path.join(BASE_DIR, 'config.json')
-    with open(config_path) as f:
+
+# ---- config helpers ----
+
+def read_config():
+    with open(CONFIG_PATH) as f:
         return json.load(f)
+
+def write_config(data):
+    with open(CONFIG_PATH, 'w') as f:
+        json.dump(data, f)
 
 def list_models():
     models = []
-    for entry in os.listdir(MODELS_DIR):
-        model_dir = os.path.join(MODELS_DIR, entry)
-        if os.path.isdir(model_dir):
-            for f in os.listdir(model_dir):
+    for name in os.listdir(MODELS_DIR):
+        path = os.path.join(MODELS_DIR, name)
+        if os.path.isdir(path):
+            for f in os.listdir(path):
                 if f.endswith('.model3.json'):
-                    models.append({'name': entry, 'path': f'{entry}/{f}'})
+                    models.append({'name': name, 'path': f'{name}/{f}'})
     return models
+
+
+# ---- API routes ----
 
 @app.route('/api/current-model')
 def api_current_model():
-    config = get_config()
-    models = list_models()
-    return jsonify({'model': config['model'], 'models': models})
+    config = read_config()
+    return jsonify({'model': config['model'], 'models': list_models()})
 
 @app.route('/api/set-model', methods=['POST'])
 def api_set_model():
     data = request.get_json()
     model_path = data.get('model', '')
-    config_path = os.path.join(BASE_DIR, 'config.json')
-    with open(config_path, 'w') as f:
-        json.dump({'model': model_path}, f)
+    write_config({'model': model_path})
     return jsonify({'status': 'ok', 'model': model_path})
 
 @app.route('/api/import-model', methods=['POST'])
@@ -126,21 +136,20 @@ def api_import_model():
     if os.path.exists(dest_dir):
         return jsonify({'status': 'error', 'message': f'Model "{model_name}" already exists'}), 409
 
+    tmp_path = None
     try:
         with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as tmp:
             file.save(tmp.name)
             tmp_path = tmp.name
 
-        os.makedirs(dest_dir, exist_ok=True)
+        os.makedirs(dest_dir)
         with zipfile.ZipFile(tmp_path, 'r') as zf:
             for member in zf.namelist():
                 if '__MACOSX' in member or member.startswith('.'):
                     continue
                 zf.extract(member, dest_dir)
 
-        os.unlink(tmp_path)
-
-        # Handle nested folder: if extraction created a single subfolder, flatten it
+        # Flatten single nested folder from archive
         entries = [e for e in os.listdir(dest_dir) if not e.startswith('.')]
         while len(entries) == 1 and os.path.isdir(os.path.join(dest_dir, entries[0])):
             inner = os.path.join(dest_dir, entries[0])
@@ -155,9 +164,7 @@ def api_import_model():
             return jsonify({'status': 'error', 'message': 'No .model3.json found in archive'}), 400
 
         model_path = f'{model_name}/{model3_files[0]}'
-        config_path = os.path.join(BASE_DIR, 'config.json')
-        with open(config_path, 'w') as f:
-            json.dump({'model': model_path}, f)
+        write_config({'model': model_path})
 
         return jsonify({'status': 'ok', 'model': model_path, 'name': model_name})
 
@@ -167,6 +174,12 @@ def api_import_model():
     except Exception as e:
         shutil.rmtree(dest_dir, ignore_errors=True)
         return jsonify({'status': 'error', 'message': str(e)}), 500
+    finally:
+        if tmp_path:
+            os.unlink(tmp_path)
+
+
+# ---- WebSocket ----
 
 @socketio.on('connect')
 def handle_connect():
@@ -176,8 +189,11 @@ def handle_connect():
 def handle_disconnect():
     print('Client disconnected')
 
+
+# ---- entry ----
+
 if __name__ == '__main__':
-    thread = threading.Thread(target=capture_loop, daemon=True)
-    thread.start()
+    capture_thread = threading.Thread(target=capture_loop, daemon=True)
+    capture_thread.start()
     print("Starting server at http://localhost:5000")
     socketio.run(app, host='0.0.0.0', port=5000, debug=False, allow_unsafe_werkzeug=True)

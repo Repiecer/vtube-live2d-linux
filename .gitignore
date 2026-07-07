@@ -1,0 +1,10 @@
+venv/
+frontend/node_modules/
+__pycache__/
+*.pyc
+backend/__pycache__/
+frontend/bundle.js
+backend/face_landmarker.task
+.DS_Store
+*.log
+/tmp/

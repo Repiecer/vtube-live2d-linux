@@ -35122,25 +35122,67 @@ void main() {
     bgGraphic.drawRect(0, 0, app.screen.width, app.screen.height);
     bgGraphic.endFill();
     app.stage.addChildAt(bgGraphic, 0);
-    const status = document.getElementById("console-status");
-    const modelSelect = document.getElementById("model-select");
-    let model, core, modelData;
-    window.addEventListener("resize", () => {
-      app.renderer.resize(window.innerWidth, window.innerHeight);
-      bgGraphic.clear();
-      bgGraphic.beginFill(app.renderer.backgroundColor);
-      bgGraphic.drawRect(0, 0, app.screen.width, app.screen.height);
-      bgGraphic.endFill();
-    });
+    const $ = (id) => document.getElementById(id);
+    const status = $("console-status");
+    const modelSelect = $("model-select");
+    const debugEls = {
+      angleX: $("d-angleX"),
+      angleY: $("d-angleY"),
+      angleZ: $("d-angleZ"),
+      eyeL: $("d-eyeL"),
+      eyeR: $("d-eyeR"),
+      mouth: $("d-mouth"),
+      browL: $("d-browL"),
+      browR: $("d-browR")
+    };
+    let model, core;
     let target = {};
     let current = {};
-    const lerpSpeed = 0.12;
-    const bodyLerpSpeed = 0.03;
-    const bodyGain = 0.12;
+    const LERP_FACE = 0.12;
+    const LERP_BODY = 0.03;
+    const BODY_GAIN = 0.12;
+    const BODY_PARAMS = /* @__PURE__ */ new Set(["ParamBodyAngleX", "ParamBodyAngleY", "ParamBodyAngleZ"]);
+    const ALL_PARAMS = [
+      "ParamAngleX",
+      "ParamAngleY",
+      "ParamAngleZ",
+      "ParamEyeLOpen",
+      "ParamEyeROpen",
+      "ParamMouthOpenY",
+      "ParamBrowLY",
+      "ParamBrowRY",
+      "ParamEyeBallX",
+      "ParamEyeBallY",
+      "ParamBodyAngleX",
+      "ParamBodyAngleY",
+      "ParamBodyAngleZ"
+    ];
+    function applyFaceParams(p2) {
+      target.ParamAngleX = p2.faceAngleX * 1.5;
+      target.ParamAngleY = p2.faceAngleY;
+      target.ParamAngleZ = p2.faceAngleZ;
+      target.ParamEyeLOpen = p2.eyeLOpen;
+      target.ParamEyeROpen = p2.eyeROpen;
+      target.ParamMouthOpenY = p2.mouthOpen;
+      target.ParamBrowLY = p2.browLY;
+      target.ParamBrowRY = p2.browRY;
+      target.ParamEyeBallX = p2.gazeX;
+      target.ParamEyeBallY = p2.gazeY;
+      target.ParamBodyAngleX = -p2.faceAngleX * BODY_GAIN;
+      target.ParamBodyAngleY = -p2.faceAngleY * BODY_GAIN;
+      target.ParamBodyAngleZ = -p2.faceAngleZ * BODY_GAIN;
+      debugEls.angleX.textContent = p2.faceAngleX.toFixed(1);
+      debugEls.angleY.textContent = p2.faceAngleY.toFixed(1);
+      debugEls.angleZ.textContent = p2.faceAngleZ.toFixed(1);
+      debugEls.eyeL.textContent = p2.eyeLOpen.toFixed(2);
+      debugEls.eyeR.textContent = p2.eyeROpen.toFixed(2);
+      debugEls.mouth.textContent = p2.mouthOpen.toFixed(2);
+      debugEls.browL.textContent = p2.browLY.toFixed(2);
+      debugEls.browR.textContent = p2.browRY.toFixed(2);
+    }
     (async function init2() {
       const res = await fetch("/api/current-model");
       const data = await res.json();
-      modelData = data;
       const modelPath = "/models/" + data.model;
       modelSelect.innerHTML = "";
       data.models.forEach((m) => {
@@ -35164,27 +35206,11 @@ void main() {
       model.internalModel.focusController.y = 0;
       model.internalModel.focusController.targetX = 0;
       model.internalModel.focusController.targetY = 0;
-      const params = [
-        "ParamAngleX",
-        "ParamAngleY",
-        "ParamAngleZ",
-        "ParamEyeLOpen",
-        "ParamEyeROpen",
-        "ParamMouthOpenY",
-        "ParamBrowLY",
-        "ParamBrowRY",
-        "ParamEyeBallX",
-        "ParamEyeBallY",
-        "ParamBodyAngleX",
-        "ParamBodyAngleY",
-        "ParamBodyAngleZ"
-      ];
-      const bodyParams = /* @__PURE__ */ new Set(["ParamBodyAngleX", "ParamBodyAngleY", "ParamBodyAngleZ"]);
-      params.forEach((p2) => {
+      ALL_PARAMS.forEach((p2) => {
         target[p2] = core.getParameterValueById(p2) || 0;
         current[p2] = target[p2];
       });
-      status.textContent = "Model loaded, connecting...";
+      status.textContent = "Connecting...";
       const socket = io("ws://localhost:5000", { transports: ["websocket"] });
       socket.on("connect", () => {
         status.textContent = "Connected";
@@ -35192,45 +35218,29 @@ void main() {
       socket.on("disconnect", () => {
         status.textContent = "Disconnected";
       });
-      socket.on("face_params", (p2) => {
-        target.ParamAngleX = p2.faceAngleX;
-        target.ParamAngleY = p2.faceAngleY;
-        target.ParamAngleZ = p2.faceAngleZ;
-        target.ParamEyeLOpen = p2.eyeLOpen;
-        target.ParamEyeROpen = p2.eyeROpen;
-        target.ParamMouthOpenY = p2.mouthOpen;
-        target.ParamBrowLY = p2.browLY;
-        target.ParamBrowRY = p2.browRY;
-        target.ParamEyeBallX = p2.gazeX;
-        target.ParamEyeBallY = p2.gazeY;
-        target.ParamBodyAngleX = -p2.faceAngleX * bodyGain;
-        target.ParamBodyAngleY = -p2.faceAngleY * bodyGain;
-        target.ParamBodyAngleZ = -p2.faceAngleZ * bodyGain;
-        document.getElementById("d-angleX").textContent = p2.faceAngleX.toFixed(1);
-        document.getElementById("d-angleY").textContent = p2.faceAngleY.toFixed(1);
-        document.getElementById("d-angleZ").textContent = p2.faceAngleZ.toFixed(1);
-        document.getElementById("d-eyeL").textContent = p2.eyeLOpen.toFixed(2);
-        document.getElementById("d-eyeR").textContent = p2.eyeROpen.toFixed(2);
-        document.getElementById("d-mouth").textContent = p2.mouthOpen.toFixed(2);
-        document.getElementById("d-browL").textContent = p2.browLY.toFixed(2);
-        document.getElementById("d-browR").textContent = p2.browRY.toFixed(2);
-      });
+      socket.on("face_params", applyFaceParams);
       app.ticker.add(() => {
         for (const key of Object.keys(target)) {
-          const speed = bodyParams.has(key) ? bodyLerpSpeed : lerpSpeed;
+          const speed = BODY_PARAMS.has(key) ? LERP_BODY : LERP_FACE;
           current[key] += (target[key] - current[key]) * speed;
           core.setParameterValueById(key, current[key]);
         }
       });
     })();
+    window.addEventListener("resize", () => {
+      app.renderer.resize(window.innerWidth, window.innerHeight);
+      bgGraphic.clear();
+      bgGraphic.beginFill(1710638);
+      bgGraphic.drawRect(0, 0, app.screen.width, app.screen.height);
+      bgGraphic.endFill();
+    });
     let dragging = false, dragOff = { x: 0, y: 0 };
     const canvas = app.view;
     canvas.addEventListener("pointerdown", (e) => {
-      if (e.target !== canvas) return;
+      if (e.target !== canvas || !model) return;
       dragging = true;
-      const pos = model.position;
-      dragOff.x = e.clientX - pos.x;
-      dragOff.y = e.clientY - pos.y;
+      dragOff.x = e.clientX - model.position.x;
+      dragOff.y = e.clientY - model.position.y;
     });
     window.addEventListener("pointermove", (e) => {
       if (!dragging) return;
@@ -35239,37 +35249,35 @@ void main() {
     window.addEventListener("pointerup", () => {
       dragging = false;
     });
-    const consoleEl = document.getElementById("console");
+    const consoleEl = $("console");
     document.body.addEventListener("pointermove", () => {
       consoleEl.classList.remove("hidden");
     });
     document.body.addEventListener("pointerleave", () => {
       consoleEl.classList.add("hidden");
     });
-    document.getElementById("toggle-debug").addEventListener("click", () => {
-      document.getElementById("debug-info").classList.toggle("hidden");
+    $("toggle-debug").addEventListener("click", () => {
+      $("debug-info").classList.toggle("hidden");
     });
-    document.getElementById("toggle-camera").addEventListener("click", () => {
-      document.getElementById("camera-preview").classList.toggle("hidden");
+    $("toggle-camera").addEventListener("click", () => {
+      $("camera-preview").classList.toggle("hidden");
     });
     modelSelect.addEventListener("change", async () => {
-      const path2 = modelSelect.value;
       await fetch("/api/set-model", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: path2 })
+        body: JSON.stringify({ model: modelSelect.value })
       });
       location.reload();
     });
-    const importBtn = document.getElementById("import-model");
-    const importFile = document.getElementById("import-file");
-    importBtn.addEventListener("click", () => {
+    const importFile = $("import-file");
+    $("import-model").addEventListener("click", () => {
       importFile.click();
     });
     importFile.addEventListener("change", async () => {
       const file = importFile.files[0];
       if (!file) return;
-      status.textContent = "Importing model...";
+      status.textContent = "Importing...";
       const form = new FormData();
       form.append("file", file);
       try {
@@ -35277,9 +35285,7 @@ void main() {
         const result = await r.json();
         if (result.status === "ok") {
           status.textContent = `Imported "${result.name}". Reloading...`;
-          setTimeout(() => {
-            location.reload();
-          }, 1e3);
+          setTimeout(() => location.reload(), 1e3);
         } else {
           status.textContent = "Import failed: " + result.message;
         }
@@ -35288,15 +35294,15 @@ void main() {
       }
       importFile.value = "";
     });
-    document.getElementById("scale-slider").addEventListener("input", (e) => {
+    $("scale-slider").addEventListener("input", (e) => {
       const v = parseFloat(e.target.value);
       model && model.scale.set(v);
-      document.getElementById("scale-label").textContent = "x" + v.toFixed(2);
+      $("scale-label").textContent = "x" + v.toFixed(2);
     });
-    document.getElementById("bg-color").addEventListener("input", (e) => {
+    $("bg-color").addEventListener("input", (e) => {
       const hex = e.target.value;
       const color = parseInt(hex.slice(1), 16);
-      document.getElementById("bg-hex").textContent = hex;
+      $("bg-hex").textContent = hex;
       bgGraphic.clear();
       bgGraphic.beginFill(color);
       bgGraphic.drawRect(0, 0, app.screen.width, app.screen.height);
